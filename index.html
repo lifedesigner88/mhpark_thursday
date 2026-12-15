@@ -1,33 +1,195 @@
 <!doctype html>
 <html lang="ko">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'">
-<title>목요특강 추천도서</title>
-<link rel="stylesheet" href="./shelf.css">
-<link rel="stylesheet" href="./print.css">
-<script defer src="./print.js"></script>
-<script defer src="./shelf.js"></script>
-</head>
-<body>
-<header>
-  <div><p class="eyebrow">박문호의 자연과학 세상</p><h1>목요특강 추천도서</h1></div>
-  <button type="button" data-thursday-pdf>PDF 다운로드</button>
-</header>
-<main>
-  <form id="filters" role="search">
-    <label class="search"><span>검색</span><input type="search" id="query" placeholder="제목, 저자, 출판사, ISBN, 회차"></label>
-    <label>연도 <select id="year"><option value="">전체</option></select></label>
-    <label>분야 <select id="subject"><option value="">전체</option></select></label>
-    <label>정렬 <select id="sort"><option value="first">첫 회차순</option><option value="latest">최근 회차순</option></select></label>
-    <label>책장 열 <select id="columns"><option value="">자동</option></select></label>
-  </form>
-  <p id="count" role="status">목록을 불러오는 중입니다.</p>
-  <div id="shelf"></div>
-  <details id="sessions"><summary>회차별 박자세 게시글</summary><ul id="posts"></ul></details>
-</main>
-<footer><a href="https://new.mhpark.or.kr/board/notice">박자세 공지</a><span>목요특강 추천도서를 모은 개인 편집 목록입니다.</span></footer>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self' data: blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'"
+    />
+    <meta name="color-scheme" content="light" />
+    <meta
+      name="description"
+      content="박문호의 자연과학 세상 목요특강 추천도서의 표지, 책 소개, 목차와 저자 정보를 회차와 분야별로 찾아보세요."
+    />
+    <link rel="canonical" href="https://lifedesigner88.github.io/mhpark_thursday/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:site_name" content="목요특강 추천도서" />
+    <meta property="og:title" content="목요특강 추천도서 · 박문호의 자연과학 세상" />
+    <meta property="og:description" content="추천도서의 표지, 책 소개와 목차를 한눈에 보고 인쇄용 포스터를 내려받으세요." />
+    <meta property="og:url" content="https://lifedesigner88.github.io/mhpark_thursday/" />
+    <meta property="og:image" content="https://lifedesigner88.github.io/mhpark_thursday/share.jpg?v=12c5755113b9" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="박문호의 자연과학 세상 목요특강 추천도서 전체 표지 포스터" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="목요특강 추천도서 · 박문호의 자연과학 세상" />
+    <meta name="twitter:description" content="표지와 목차로 책을 찾고 회차별 추천도서를 살펴보세요." />
+    <meta name="twitter:image" content="https://lifedesigner88.github.io/mhpark_thursday/share.jpg?v=12c5755113b9" />
+    <meta name="twitter:image:alt" content="목요특강에서 선정한 책의 표지를 모은 A0 포스터" />
+    <link rel="icon" href="data:," />
+    <title>목요특강 추천도서 · 박문호의 자연과학 세상</title>
+    <link rel="stylesheet" href="./shelf.css" />
+    <link rel="stylesheet" href="./print.css" />
+    <script defer src="./print.js"></script>
+    <script defer src="./shelf.js"></script>
+  </head>
+  <body id="top">
+    <a class="skip" href="#results">검색 결과로 건너뛰기</a>
+    <header>
+      <a class="brand" href="./" aria-label="목요특강 책장 처음으로">
+        <svg viewBox="0 0 42 42" aria-hidden="true">
+          <path d="M3 8q10-1 18 5Q29 7 39 8v26q-9-1-18 4-9-5-18-4ZM21 13v25M9 26l6-8 6 7 10-9m-10 9 10 2" />
+          <g fill="white">
+            <circle cx="9" cy="26" r="2.4" />
+            <circle cx="15" cy="18" r="2.4" />
+            <circle cx="31" cy="16" r="2.4" />
+            <circle cx="31" cy="27" r="2.4" />
+          </g>
+          <circle cx="21" cy="25" r="3.3" fill="#b9582e" stroke="none" />
+        </svg>
+        <span>박문호의 자연과학 세상</span>
+      </a>
+      <h1><a href="./">목요특강 추천도서</a></h1>
+      <span id="counts" role="status"></span>
+      <button type="button" data-thursday-pdf aria-label="PDF 다운로드" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg>
+        <span>PDF<span class="wide"> 다운로드</span></span>
+      </button>
+    </header>
+    <main>
+      <div id="toolbar">
+        <form role="search" id="filters" autocomplete="off">
+          <div class="search">
+            <button type="submit" aria-label="검색">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10.5" cy="10.5" r="7.4" />
+                <path d="m16 16 5 5" />
+              </svg>
+            </button>
+            <input
+              type="search"
+              id="q"
+              name="q"
+              aria-label="도서명, 저자, 목차, 책 소개, 키워드, ISBN, 회차 검색"
+              placeholder="도서명, 저자, 목차, 회차 검색"
+              spellcheck="false"
+              maxlength="160"
+              aria-keyshortcuts="/"
+            />
+            <kbd aria-hidden="true">/</kbd>
+          </div>
+          <button id="tune" type="button" aria-expanded="false" aria-controls="facets layoutBar">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 7h4m4 0h10M3 17h10m4 0h4" />
+              <circle cx="9" cy="7" r="2" />
+              <circle cx="15" cy="17" r="2" /></svg
+            >필터<span id="filterCount"></span>
+          </button>
+          <div id="facets">
+            <select id="year" name="year" aria-label="강의 연도">
+              <option value="">전체 연도</option>
+            </select>
+            <select id="subject" name="subject" aria-label="분야">
+              <option value="">전체 분야</option>
+            </select>
+            <select id="tag" name="tag" aria-label="키워드">
+              <option value="">전체 키워드</option>
+            </select>
+            <button id="clear" type="button" title="검색 조건 초기화">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 1 6M4 4v7h7" /></svg>초기화
+            </button>
+          </div>
+          <select id="sort" name="sort" aria-label="정렬">
+            <option value="first">첫 회차순</option>
+            <option value="recent">최근 회차순</option>
+            <option value="subject">분야별</option>
+            <option value="title">도서명순</option>
+            <option value="release">최신 출간순</option>
+            <option value="relevance">관련도순</option>
+          </select>
+          <div class="modes" role="group" aria-label="보기 방식">
+            <button type="button" id="books" aria-pressed="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" /></svg
+              >표지
+            </button>
+            <button type="button" id="sessions" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M8 5h13M8 12h13M8 19h13M3 5h.6M3 12h.6M3 19h.6" /></svg
+              >회차
+            </button>
+          </div>
+        </form>
+        <div id="layoutBar" hidden>
+          <div class="sizing" role="group" aria-label="표지 크기와 책장 배치">
+            <label for="zoom">표지 크기</label>
+            <div class="scale">
+              <button type="button" id="zoomOut" aria-label="표지 축소" title="표지 축소 · 한 열 늘리기">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+              </button>
+              <input id="zoom" type="range" min="1" max="12" step="1" aria-controls="results" />
+              <button type="button" id="zoomIn" aria-label="표지 확대" title="표지 확대 · 한 열 줄이기">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>
+              </button>
+            </div>
+            <select
+              id="columns"
+              aria-label="한 줄의 열 수"
+              title="한 줄에 놓을 책 수"
+              aria-controls="results"
+            ></select>
+            <select id="rows" aria-label="페이지당 행 수" title="페이지당 행 수" aria-controls="results">
+              <option value="0">연속 보기</option>
+            </select>
+            <button
+              type="button"
+              id="autoLayout"
+              title="화면 너비에 맞춰 열 수를 정하고 연속 보기로 돌아가기"
+            >
+              자동 배치
+            </button>
+          </div>
+          <nav id="pager" class="pager" aria-label="책장 페이지" hidden>
+            <span id="pageRange" aria-live="polite" aria-atomic="true"></span>
+            <button type="button" id="prevPage" aria-label="이전 페이지">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+            </button>
+            <select id="page" aria-label="페이지 이동" aria-controls="results"></select>
+            <button type="button" id="nextPage" aria-label="다음 페이지">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+            </button>
+          </nav>
+        </div>
+      </div>
+
+      <p id="notice" role="status" hidden></p>
+      <div id="results" tabindex="-1" aria-label="목요특강 자료" aria-busy="true">
+        <p class="empty">표지를 불러오고 있습니다.</p>
+      </div>
+    </main>
+    <footer>
+      <span>박세종 (라이프디자이너) 회원 제작</span>
+      <a href="#top">맨 위로 ↑</a>
+    </footer>
+    <dialog id="drawer" aria-labelledby="heading">
+      <div class="bar">
+        <span id="position"></span>
+        <button type="button" id="previous" aria-label="이전 항목" aria-keyshortcuts="ArrowLeft">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+        </button>
+        <button type="button" id="next" aria-label="다음 항목" aria-keyshortcuts="ArrowRight">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+        </button>
+        <button type="button" id="close" aria-label="닫기" aria-keyshortcuts="Escape" autofocus>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19" /></svg>
+        </button>
+      </div>
+      <div id="detail"></div>
+    </dialog>
+    <noscript>책장을 보려면 자바스크립트를 허용하세요.</noscript>
+  </body>
 </html>
