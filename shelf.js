@@ -25,6 +25,7 @@
   const asArray = (v) => (Array.isArray(v) ? v : []);
   const props = ['q', 'year', 'subject', 'tag', 'sort', 'view', 'book', 'session'];
   const options = ['first', 'recent', 'subject', 'title', 'release', 'relevance'];
+  const compact = window.matchMedia('(max-width: 768px), (max-width: 1040px) and (pointer: coarse)');
   const catalog = { books: [], sessions: [], subjects: [] },
     byNo = new Map(),
     bySession = new Map(),
@@ -494,7 +495,7 @@
     const target = node('results'),
       toolbar = node('toolbar');
     const focus = document.activeElement?.closest('.cover');
-    const top = Math.max(0, toolbar.getBoundingClientRect().bottom);
+    const top = compact.matches ? 0 : Math.max(0, toolbar.getBoundingClientRect().bottom);
     const anchor = readingPosition(target, focus, top);
     if (changes) {
       layout = { ...layout, ...changes };
@@ -526,12 +527,16 @@
     const { books, sessions } = views;
     node('counts').textContent = books.length + '권 · ' + sessions.length + '회';
     const showCovers = state.view === 'books' && books.length > 0;
+    node('showResults').textContent = !sessions.length
+      ? '결과 없음 · 닫기'
+      : showCovers ? books.length + '권 보기' : sessions.length + '개 회차 보기';
     node('layoutBar').hidden = !showCovers;
     syncLayout();
     if (showCovers) paginate(state.book);
     else {
       pageIndex = 0;
       pages = [];
+      node('pager').hidden = true;
       target.innerHTML = sessions.length
         ? list(views)
         : '<p class="empty">조건에 맞는 자료가 없습니다. <button type="button" data-reset>전체 보기</button></p>';
@@ -585,6 +590,7 @@
     node('notice').hidden = true;
     if (state.q && !details) {
       node('results').setAttribute('aria-busy', 'true');
+      node('showResults').textContent = '검색 중…';
       try {
         await getDetails();
       } catch {
@@ -596,6 +602,9 @@
     }
     const selected = ['year', 'subject', 'tag'].filter((key) => state[key]).length;
     node('filterCount').textContent = selected ? ' ' + selected : '';
+    const count = selected + Number(!!state.q);
+    node('activeFilters').textContent = count || '';
+    node('settingsButton').setAttribute('aria-label', count ? '책장 설정, 검색 조건 ' + count + '개' : '책장 설정');
     matches = state.q ? searchBooks(state.q) : null;
     paint();
   }
@@ -880,7 +889,69 @@
       .querySelector('.cover[data-book="' + book.no + '"]')
       ?.focus();
   }
+  // Use the same controls in both layouts so changing orientation, resizing,
+  // or following a shared URL never creates a second set of selections.
+  function placeControls() {
+    const toolbar = node('toolbar');
+    toolbar.classList.remove('expanded');
+    node('tune').setAttribute('aria-expanded', 'false');
+    if (compact.matches) {
+      node('settingsBody').append(toolbar);
+      node('settingsFooter').prepend(node('clear'));
+      node('results').after(node('pager'));
+    } else {
+      node('shelfSettings').close();
+      node('notice').before(toolbar);
+      node('facets').append(node('clear'));
+      node('layoutBar').append(node('pager'));
+    }
+    measureToolbar();
+  }
+  function measureToolbar() {
+    const height = compact.matches ? 0 : node('toolbar').offsetHeight;
+    node('results').style.setProperty('--tools-height', height + 'px');
+  }
+  function openSettings() {
+    const dialog = node('shelfSettings');
+    if (dialog.open || !compact.matches || active) return;
+    dialog.showModal();
+    node('settingsBody').scrollTop = 0;
+    node('settingsButton').setAttribute('aria-expanded', 'true');
+    fitSettings();
+  }
+  function fitSettings() {
+    const dialog = node('shelfSettings');
+    const viewport = window.visualViewport;
+    if (!dialog.open || !viewport) return;
+    // The on-screen keyboard can resize the visible area without changing dvh.
+    dialog.style.setProperty('--visible-height', viewport.height + 'px');
+    dialog.style.setProperty('--visible-bottom', Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) + 'px');
+  }
+  function finishSettings() {
+    clearTimeout(searchTimer);
+    if (node('q').value.trim() !== state.q) apply();
+    node('shelfSettings').close();
+  }
+  function bindSettings() {
+    const dialog = node('shelfSettings');
+    placeControls();
+    compact.addEventListener('change', placeControls);
+    window.visualViewport?.addEventListener('resize', fitSettings);
+    window.visualViewport?.addEventListener('scroll', fitSettings);
+    node('settingsButton').disabled = false;
+    node('settingsButton').addEventListener('click', openSettings);
+    node('settingsClose').addEventListener('click', finishSettings);
+    node('showResults').addEventListener('click', finishSettings);
+    dialog.addEventListener('close', () => node('settingsButton').setAttribute('aria-expanded', 'false'));
+    dialog.addEventListener('click', (event) => {
+      if (event.target !== dialog) return;
+      const { left, top, right, bottom } = dialog.getBoundingClientRect();
+      if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom)
+        finishSettings();
+    });
+  }
   function bind() {
+    bindSettings();
     node('tune').addEventListener('click', () => {
       const open = node('toolbar').classList.toggle('expanded');
       node('tune').setAttribute('aria-expanded', String(open));
@@ -902,7 +973,8 @@
     node('page').addEventListener('change', (e) => changePage(+e.target.value));
     node('filters').addEventListener('submit', (e) => {
       e.preventDefault();
-      apply();
+      if (node('shelfSettings').open) finishSettings();
+      else apply();
     });
     node('q').addEventListener('input', (e) => {
       if (e.isComposing) return;
@@ -967,6 +1039,7 @@
       }
       if (e.key === '/' && !e.target.matches('input,select,textarea')) {
         e.preventDefault();
+        if (compact.matches) openSettings();
         node('q').focus();
         node('q').select();
       } else galleryKeys(e);
@@ -1009,9 +1082,7 @@
       if (columns(width, layout.columns) !== cols) changeLayout();
       else if (columnLimit(width) !== +node('zoom').max) syncLayout();
     }).observe(node('results'));
-    new ResizeObserver(() => {
-      node('results').style.setProperty('--tools-height', node('toolbar').offsetHeight + 'px');
-    }).observe(node('toolbar'));
+    new ResizeObserver(measureToolbar).observe(node('toolbar'));
   }
   async function start() {
     window.thursdayPrintSelection = () => ({ books: views.books, columns: cols });
