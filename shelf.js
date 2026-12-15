@@ -1076,13 +1076,22 @@
       true,
     );
     window.addEventListener('popstate', fromURL);
-    new ResizeObserver(() => {
-      const width = node('results').clientWidth;
-      if (!cols || !pages.length) return;
-      if (columns(width, layout.columns) !== cols) changeLayout();
-      else if (columnLimit(width) !== +node('zoom').max) syncLayout();
-    }).observe(node('results'));
-    new ResizeObserver(measureToolbar).observe(node('toolbar'));
+    // Reflowing the covers changes the height of the observed shelf. Do it
+    // after the observer has finished reporting the current frame's sizes.
+    let pendingFrame;
+    const resize = new ResizeObserver(() => {
+      if (pendingFrame) return;
+      pendingFrame = requestAnimationFrame(() => {
+        pendingFrame = null;
+        measureToolbar();
+        const width = node('results').clientWidth;
+        if (!cols || !pages.length || !width) return;
+        if (columns(width, layout.columns) !== cols) changeLayout();
+        else if (columnLimit(width) !== +node('zoom').max) syncLayout();
+      });
+    });
+    resize.observe(node('results'));
+    resize.observe(node('toolbar'));
   }
   async function start() {
     window.thursdayPrintSelection = () => ({ books: views.books, columns: cols });
