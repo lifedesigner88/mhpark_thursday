@@ -72,6 +72,14 @@
     const width = (right - left) * scale, height = (bottom - top) * scale;
     ctx.drawImage(image, left, top, right - left, bottom - top, x + (w - width) / 2, y + (h - height), width, height);
   }
+  function aspectFor(book) {
+    if (book.aspect > 0) return book.aspect;
+    if (book.cover_box?.length === 6) {
+      const [, , left, top, right, bottom] = book.cover_box;
+      if (right > left && bottom > top) return (right - left) / (bottom - top);
+    }
+    return 15 / 22;
+  }
   function jpeg(canvas) {
     return new Promise((resolve, reject) => {
       canvas.toBlob(async blob => {
@@ -116,21 +124,28 @@
         for (let rowStart = start; rowStart < Math.min(books.length, start + perPage); rowStart += columns) {
           const row = books.slice(rowStart, Math.min(rowStart + columns, start + perPage));
           const y = margin + header + Math.floor((rowStart - start) / columns) * rowHeight;
+          const ratios = row.map(aspectFor);
+          const total = ratios.reduce((sum, ratio) => sum + ratio, (columns - row.length) * 15 / 22);
+          const rowWidth = width - 2 * margin - (columns - 1) * gap;
+          const imageHeight = Math.min(coverHeight, rowWidth / total);
+          const cellWidths = ratios.map(ratio => rowWidth * ratio / total);
+          let x = margin;
           for (let batch = 0; batch < row.length; batch += 8) {
             const images = await Promise.all(row.slice(batch, batch + 8).map(loadCover));
             for (const [index, image] of images.entries()) {
               const position = batch + index, book = row[position], global = rowStart + position;
-              const x = margin + position * (cell + gap);
+              const boxWidth = cellWidths[position];
               if (book.cover && !image) unavailable++;
-              drawCover(ctx, book, image, x, y, cell, coverHeight);
+              drawCover(ctx, book, image, x, y, boxWidth, imageHeight);
               ctx.fillStyle = "#1f302d";
               ctx.font = '600 ' + typeSize + 'px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-              ctx.fillText(book.title, x + cell / 2, y + coverHeight + typeSize * 1.2, cell);
+              ctx.fillText(book.title, x + boxWidth / 2, y + imageHeight + typeSize * 1.2, boxWidth);
               if (books[global - 1]?.session !== book.session) {
                 ctx.fillStyle = "#415b51";
                 ctx.font = '500 ' + Math.max(14, typeSize * .9) + 'px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-                ctx.fillText(book.session + "회 · " + book.date.replaceAll("-", "."), x + cell / 2, y + coverHeight + typeSize * 2.45, cell);
+                ctx.fillText(book.session + "회 · " + book.date.replaceAll("-", "."), x + boxWidth / 2, y + imageHeight + typeSize * 2.45, boxWidth);
               }
+              x += boxWidth + gap;
             }
           }
         }

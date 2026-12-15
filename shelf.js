@@ -10,11 +10,21 @@ const option = (select, label, value = label) => select.add(new Option(label, va
 function resizeShelf() {
   const maximum = Math.max(1, Math.min(30, Math.floor(shelf.clientWidth / 82)));
   const automatic = Math.max(1, Math.min(14, Math.round(shelf.clientWidth / 180)));
-  shelf.style.setProperty("--columns", String(Math.min(maximum, Number(columns.value) || automatic)));
+  const count = Math.min(maximum, Number(columns.value) || automatic);
+  shelf.style.setProperty("--columns", String(count));
+  for (let start = 0; start < selected.length; start += count) {
+    const row = selected.slice(start, start + count);
+    const base = 15 / 22;
+    const sum = row.reduce((total, book) => total + (book.aspect || base), (count - row.length) * base);
+    row.forEach((book, index) => {
+      shelf.children[start + index].style.setProperty("--share", (book.aspect || base) / sum);
+    });
+  }
 }
 function makeBook(book, first) {
   const card = document.createElement("article");
   card.className = "book";
+  card.style.setProperty("--aspect", book.aspect || 15 / 22);
   const content = document.createElement(book.url ? "a" : "div");
   content.className = "bookLink";
   if (book.url) {
