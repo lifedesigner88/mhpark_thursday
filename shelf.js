@@ -364,6 +364,20 @@
       )
       .join('');
   }
+  function reviewLinks(session, detailed = false) {
+    function links(values, name) {
+      const urls = asArray(values).filter((url) =>
+        /^https:\/\/new\.mhpark\.or\.kr\/board\/reviewBoard\/[1-9]\d*$/.test(url),
+      );
+      return urls
+        .map((url, i) => {
+          const label = name + (urls.length > 1 ? ' ' + (i + 1) : detailed ? ' 읽기' : '');
+          return external(url, label, 'ext reviewLink');
+        })
+        .join('');
+    }
+    return links(session.reviews, '수업후기') + links(session.book_reviews, '도서 후기');
+  }
   function list({ sessions, available }) {
     return (
       '<ol class="sessionGrid">' +
@@ -378,14 +392,14 @@
               ),
             )
             .join('');
-          const link = external(session.post, '정회원 게시글');
+          const links = reviewLinks(session) + external(session.post, '정회원 게시글');
           return (
             '<li>' +
             focusLink('session', session.session, stamp(session), 'class="stamp"') +
             '<div class="titles">' +
             (titles || '<span>선정도서 기록 없음</span>') +
             '</div>' +
-            link +
+            (links ? '<div class="sessionActions">' + links + '</div>' : '') +
             '</li>'
           );
         })
@@ -610,23 +624,24 @@
       )
       .join('')}</div>`;
   }
-  function sessionDetails(session) {
+  function sessionDetails(session, standalone = false) {
     const link = external(session.post, '정회원 게시글 열기', 'boardLink');
+    const reviews = reviewLinks(session, true);
+    const heading = standalone
+      ? '<h2 id="heading">' + ordinal(session.session) + ' 목요특강 ' + clock(session.date) + '</h2>'
+      : '<h3>강의 자료</h3>';
     let hint = link
-      ? '박자세 사이트에서 정회원으로 로그인하면 강의를 볼 수 있습니다.'
+      ? '강의 영상은 박자세 정회원 전용입니다.'
       : '이 회차는 연결된 정회원 게시글이 없습니다.';
-    if (session.estimated) hint = '선정도서와 게시 시기로 회차를 추정했습니다. ' + hint;
+    if (session.estimated) hint = '정회원 게시글은 선정도서와 게시 시기로 회차를 추정했습니다. ' + hint;
+    if (reviews) hint = '후기는 로그인 없이 읽을 수 있습니다. ' + hint;
     return (
-      '<section class="sessionDetails"><h3>' +
-      ordinal(session.session) +
-      ' 목요특강 <time>' +
-      esc(when(session.date)) +
-      '</time></h3>' +
+      '<section class="sessionDetails">' +
+      heading +
+      (reviews || link ? '<div class="sessionActions">' + reviews + link + '</div>' : '') +
       '<p class="quiet">' +
       hint +
-      '</p>' +
-      link +
-      '</section>'
+      '</p></section>'
     );
   }
   function facet(k, value) {
@@ -807,10 +822,7 @@
           '<div id="more"><p class="quiet" role="status">도서 정보를 불러오는 중입니다.</p></div>';
       } else {
         content =
-          '<h2 id="heading">' +
-          ordinal(n) +
-          ' 목요특강</h2>' +
-          sessionDetails(session) +
+          sessionDetails(session, true) +
           (group.length
             ? relatedSection(
                 '선정도서 · ' + group.length + '권',

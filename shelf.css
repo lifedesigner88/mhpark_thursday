@@ -573,6 +573,15 @@ main {
   display: grid;
   gap: 0.4rem;
 }
+.sessionGrid .sessionActions {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+}
+.sessionGrid .sessionActions .ext:not(.reviewLink) {
+  color: var(--soft);
+  font-weight: 500;
+}
 .titles a {
   display: block;
   line-height: 1.4;
@@ -787,21 +796,39 @@ header [data-thursday-pdf]:hover {
   background: var(--deep);
   color: #fff;
 }
+.sessionDetails .sessionActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 0.8rem;
+}
+.sessionDetails .reviewLink,
 .boardLink {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   background: var(--green);
   color: white;
-  margin-top: 0.8rem;
+  border: 1px solid transparent;
   padding: 0.6rem 1rem;
   border-radius: 0.45rem;
   font-size: var(--fs-ui);
   font-weight: 620;
 }
+.sessionDetails .reviewLink ~ .boardLink {
+  color: var(--green);
+  background: white;
+  border-color: #abc7be;
+}
+.sessionDetails .reviewLink ~ .boardLink:hover {
+  background: var(--mint);
+}
+.sessionDetails .reviewLink:hover,
 .boardLink:hover {
   color: white;
   background: var(--deep);
+  text-decoration: none;
 }
 .sessionDetails time {
   margin-left: 0.36rem;
@@ -1149,6 +1176,11 @@ header [data-thursday-pdf]:hover {
     padding: 0.42rem 0.68rem;
     min-height: 36px;
   }
+  .sessionDetails .reviewLink {
+    flex: 1 1 auto;
+    min-height: 46px;
+    padding-inline: 0.65rem;
+  }
   .boardLink {
     width: 100%;
     min-height: 46px;
@@ -1183,11 +1215,16 @@ header [data-thursday-pdf]:hover {
     grid-row: 1;
     min-height: 44px;
   }
-  .sessionGrid .ext {
+  .sessionGrid .sessionActions {
     grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+  }
+  .sessionGrid .ext {
     display: inline-flex;
     align-items: center;
-    min-height: 40px;
+    min-height: 44px;
   }
   .sessionGrid .titles a {
     font-size: 1rem;
