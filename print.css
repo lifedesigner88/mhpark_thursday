@@ -1,0 +1,11 @@
+dialog.thursdayPrintDialog {inset:0;margin:auto;width:min(28rem,92vw);height:auto;max-width:92vw;max-height:90vh;border:1px solid #c9d9d1;border-radius:.65rem;box-shadow:0 1rem 4rem #122c2933;background:#fff;color:#203831;overflow:auto}
+dialog.thursdayPrintDialog::backdrop {background:#172d2977}
+.thursdayPrintDialog form {padding:1.3rem;display:grid;gap:.72rem}
+.thursdayPrintDialog h2,.thursdayPrintDialog p {margin:0}
+.thursdayPrintDialog h2 {font-size:1.2rem}
+.thursdayPrintDialog .printHint {font-size:.86rem;color:#52695f}
+.thursdayPrintDialog [data-pdf-status]:empty {display:none}
+.thursdayPrintDialog label {display:grid;grid-template-columns:1fr 7rem;align-items:center;gap:.6rem}
+.thursdayPrintDialog form input,.thursdayPrintDialog form select,.thursdayPrintDialog form button {font:inherit;padding:.34rem .55rem;border-radius:.32rem;border:1px solid #c1d3c9;background:white;color:#234538}
+.thursdayPrintDialog form div {display:flex;justify-content:flex-end;gap:.5rem}
+.thursdayPrintDialog button[type=submit] {color:#fff;background:#086257;border-color:#086257}

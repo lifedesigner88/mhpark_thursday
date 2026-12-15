@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'">
+<title>목요특강 추천도서</title>
+<link rel="stylesheet" href="./shelf.css">
+<link rel="stylesheet" href="./print.css">
+<script defer src="./print.js"></script>
+<script defer src="./shelf.js"></script>
+</head>
+<body>
+<header>
+  <div><p class="eyebrow">박문호의 자연과학 세상</p><h1>목요특강 추천도서</h1></div>
+  <button type="button" data-thursday-pdf>PDF 다운로드</button>
+</header>
+<main>
+  <form id="filters" role="search">
+    <label class="search"><span>검색</span><input type="search" id="query" placeholder="제목, 저자, 출판사, ISBN, 회차"></label>
+    <label>연도 <select id="year"><option value="">전체</option></select></label>
+    <label>분야 <select id="subject"><option value="">전체</option></select></label>
+    <label>정렬 <select id="sort"><option value="first">첫 회차순</option><option value="latest">최근 회차순</option></select></label>
+    <label>책장 열 <select id="columns"><option value="">자동</option></select></label>
+  </form>
+  <p id="count" role="status">목록을 불러오는 중입니다.</p>
+  <div id="shelf"></div>
+  <details id="sessions"><summary>회차별 박자세 게시글</summary><ul id="posts"></ul></details>
+</main>
+<footer><a href="https://new.mhpark.or.kr/board/notice">박자세 공지</a><span>목요특강 추천도서를 모은 개인 편집 목록입니다.</span></footer>
+</body>
+</html>
