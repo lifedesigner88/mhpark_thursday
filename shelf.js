@@ -23,7 +23,8 @@
   const clock = (s) => `<time datetime="${esc(s)}">${esc(when(s))}</time>`;
   const stamp = (s) => `${ordinal(s.session)} ${clock(s.date)}`;
   const asArray = (v) => (Array.isArray(v) ? v : []);
-  const props = ['q', 'year', 'subject', 'tag', 'sort', 'view', 'book', 'session'];
+  const filters = ['q', 'year', 'subject', 'sort', 'view'];
+  const props = [...filters, 'book', 'session'];
   const options = ['first', 'recent', 'subject', 'title', 'release', 'relevance'];
   const compact = window.matchMedia('(max-width: 768px), (max-width: 1040px) and (pointer: coarse)');
   const catalog = { books: [], sessions: [], subjects: [] },
@@ -37,8 +38,9 @@
     active = null,
     lastFocus = null,
     searchTimer;
-  const layoutKey = 'thursday.layout.v1',
+  const layoutKey = () => compact.matches ? 'thursday.layout.mobile.v1' : 'thursday.layout.v1',
     maxRows = 20,
+    mobileMaxColumns = 6,
     maxColumns = 32;
   let layout = readLayout(),
     pages = [],
@@ -88,6 +90,10 @@
     const p = new URLSearchParams(location.search),
       out = {};
     for (const name of props) out[name] = (p.get(name) || '').trim().slice(0, 160);
+    // Older keyword links now open a regular search. Repeated subjects form a union.
+    if (!out.q) out.q = (p.get('tag') || '').trim().slice(0, 160);
+    const requested = new Set(p.getAll('subject'));
+    out.subject = catalog.subjects.filter((label) => requested.has(label));
     out.view = out.view === 'sessions' ? 'sessions' : 'books';
     if (!options.includes(out.sort)) out.sort = out.q ? 'relevance' : 'first';
     if (!out.q && out.sort === 'relevance') out.sort = 'first';
@@ -99,6 +105,10 @@
     const url = new URLSearchParams();
     for (const name of props) {
       const v = val[name];
+      if (name === 'subject') {
+        for (const label of v) url.append(name, label);
+        continue;
+      }
       if (
         !v ||
         (name === 'view' && v === 'books') ||
@@ -230,8 +240,7 @@
       .filter(
         (b) =>
           (!s.year || String(b.date).startsWith(s.year + '-')) &&
-          (!s.subject || s.subject === b.subject) &&
-          (!s.tag || asArray(b.tags).includes(s.tag)) &&
+          (!s.subject.length || s.subject.includes(b.subject)) &&
           (!found || found.has(b.no)),
       )
       .sort(compare);
@@ -247,8 +256,7 @@
       (s) =>
         available.has(s.session) ||
         (!sessionBooks.has(s.session) &&
-          !state.subject &&
-          !state.tag &&
+          !state.subject.length &&
           (!state.year || String(s.date).startsWith(state.year + '-')) &&
           (!state.q || sessionHit(s, state.q))),
     );
@@ -269,24 +277,22 @@
     if (number) return +number[1] === session.session;
     return session.date.includes(term) || when(session.date).includes(term);
   }
-  // Zero means responsive columns / continuous scrolling. Keep the preferred
-  // column count when a temporarily smaller window can only fit fewer books.
+  // Zero means the default column count and continuous scrolling. Desktop
+  // preferences must not override the initial three-column mobile layout.
   function readLayout() {
     let value;
     try {
-      value = JSON.parse(localStorage.getItem(layoutKey));
+      value = JSON.parse(localStorage.getItem(layoutKey()));
     } catch {}
     const valid = (n, limit) => (Number.isInteger(n) && n > 0 && n <= limit ? n : 0);
-    return { columns: valid(value?.columns, maxColumns), rows: valid(value?.rows, maxRows) };
+    return { columns: valid(value?.columns, compact.matches ? mobileMaxColumns : maxColumns), rows: valid(value?.rows, maxRows) };
   }
   function columnLimit(width) {
+    if (compact.matches) return mobileMaxColumns;
     return Math.max(1, Math.min(maxColumns, Math.floor((width + 10) / 99)));
   }
   function columns(width, preferred = 0) {
-    const automatic =
-      width <= 620
-        ? Math.max(1, Math.round((width + 10) / 145))
-        : Math.min(12, Math.round((width + 14) / 210));
+    const automatic = compact.matches ? 3 : Math.min(12, Math.round((width + 14) / 210));
     return Math.min(columnLimit(width), preferred || automatic);
   }
   // Every subject heading starts a new row, even if the preceding row is short.
@@ -418,6 +424,7 @@
       slider = node('zoom');
     cols = columns(target.clientWidth, layout.columns);
     target.style.setProperty('--cols', cols);
+    target.classList.toggle('dense', compact.matches && cols >= 5);
     if (select.options.length !== limit)
       select.innerHTML = Array.from({ length: limit }, (_, i) => option(i + 1, i + 1 + '열')).join('');
     select.value = cols;
@@ -500,7 +507,7 @@
     if (changes) {
       layout = { ...layout, ...changes };
       try {
-        localStorage.setItem(layoutKey, JSON.stringify(layout));
+        localStorage.setItem(layoutKey(), JSON.stringify(layout));
       } catch {}
     }
     syncLayout();
@@ -544,34 +551,17 @@
     target.setAttribute('aria-busy', 'false');
     if (active) panelNav();
   }
-  function choices(items, first, withCounts = false) {
-    const map = new Map();
-    for (const label of items) if (label) map.set(label, (map.get(label) || 0) + 1);
-    return (
-      option('', first) +
-      [...map.keys()]
-        .sort((a, b) => (withCounts ? map.get(b) - map.get(a) || ko.compare(a, b) : ko.compare(a, b)))
-        .map((s) => option(s, s + (withCounts ? ' (' + map.get(s) + ')' : '')))
-        .join('')
-    );
-  }
   function setupFilters() {
-    node('year').innerHTML = choices(
-      catalog.sessions.map((s) => String(s.date).slice(0, 4)),
-      '전체 연도',
-    );
-    node('subject').innerHTML = choices(
-      [...catalog.subjects, ...catalog.books.map((b) => b.subject)],
-      '전체 분야',
-    );
-    node('tag').innerHTML = choices(
-      catalog.books.flatMap((b) => asArray(b.tags)),
-      '전체 키워드',
-      true,
-    );
+    const years = new Set(catalog.sessions.map((s) => String(s.date).slice(0, 4)));
+    node('year').innerHTML = option('', '전체 연도') + [...years].sort().map((y) => option(y, y)).join('');
+    const subjects = [...catalog.subjects, ...catalog.books.map((b) => b.subject)];
+    catalog.subjects = [...new Set(subjects.filter(Boolean))].sort(ko.compare);
+    node('subjectOptions').innerHTML = catalog.subjects
+      .map((label) => `<label><input type="checkbox" value="${esc(label)}"><span>${esc(label)}</span></label>`)
+      .join('');
   }
   function sync() {
-    for (const name of ['year', 'subject', 'tag', 'sort']) {
+    for (const name of ['year', 'sort']) {
       const select = node(name);
       select.value = state[name] || '';
       if (select.selectedIndex < 0) {
@@ -580,6 +570,12 @@
       }
       select.toggleAttribute('data-chosen', !!state[name] && name !== 'sort');
     }
+    const labels = state.subject;
+    const names = labels.join(', ') || '전체 분야';
+    node('subjectSummary').textContent = labels.length > 1 ? labels.length + '개 분야 · ' + names : names;
+    node('subject').title = names;
+    node('subject').setAttribute('aria-label', '분야 선택, ' + names);
+    node('subject').toggleAttribute('data-chosen', labels.length > 0);
     node('sort').querySelector('[value="relevance"]').disabled = !state.q;
     if (node('q').value !== state.q) node('q').value = state.q;
     for (const id of ['books', 'sessions']) node(id).setAttribute('aria-pressed', String(id === state.view));
@@ -600,7 +596,7 @@
       }
       if (version !== searchVersion) return;
     }
-    const selected = ['year', 'subject', 'tag'].filter((key) => state[key]).length;
+    const selected = state.subject.length + Number(!!state.year);
     node('filterCount').textContent = selected ? ' ' + selected : '';
     const count = selected + Number(!!state.q);
     node('activeFilters').textContent = count || '';
@@ -618,7 +614,7 @@
     refresh();
   }
   function reset() {
-    apply({ q: '', subject: '', tag: '', year: '', sort: 'first' });
+    apply({ q: '', subject: [], year: '', sort: 'first' });
   }
   function relatedCards(nos) {
     return `<div class="related">${nos
@@ -859,7 +855,8 @@
     const prev = state;
     state = readURL();
     if (!state.book && !state.session && active) closeNow();
-    if (!cols || props.slice(0, 6).some((k) => prev[k] !== state[k])) {
+    if (!cols || filters.some((k) => k === 'subject'
+      ? asArray(prev.subject).join('\n') !== state.subject.join('\n') : prev[k] !== state[k])) {
       const route = location.search;
       await refresh();
       if (route !== location.search) return;
@@ -895,6 +892,8 @@
     const toolbar = node('toolbar');
     toolbar.classList.remove('expanded');
     node('tune').setAttribute('aria-expanded', 'false');
+    node('autoLayout').textContent = compact.matches ? '기본 배치' : '자동 배치';
+    node('autoLayout').title = compact.matches ? '3열과 연속 보기로 돌아가기' : '화면 너비에 맞춰 열 수를 정하고 연속 보기로 돌아가기';
     if (compact.matches) {
       node('settingsBody').append(toolbar);
       node('settingsFooter').prepend(node('clear'));
@@ -935,7 +934,13 @@
   function bindSettings() {
     const dialog = node('shelfSettings');
     placeControls();
-    compact.addEventListener('change', placeControls);
+    compact.addEventListener('change', () => {
+      node('subjectDialog').close();
+      placeControls();
+      layout = readLayout();
+      if (pages.length) changeLayout();
+      else syncLayout();
+    });
     window.visualViewport?.addEventListener('resize', fitSettings);
     window.visualViewport?.addEventListener('scroll', fitSettings);
     node('settingsButton').disabled = false;
@@ -943,15 +948,46 @@
     node('settingsClose').addEventListener('click', finishSettings);
     node('showResults').addEventListener('click', finishSettings);
     dialog.addEventListener('close', () => node('settingsButton').setAttribute('aria-expanded', 'false'));
+    onBackdrop(dialog, finishSettings);
+  }
+  function onBackdrop(dialog, dismiss) {
     dialog.addEventListener('click', (event) => {
       if (event.target !== dialog) return;
       const { left, top, right, bottom } = dialog.getBoundingClientRect();
       if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom)
-        finishSettings();
+        dismiss();
     });
+  }
+  function bindSubjects() {
+    const dialog = node('subjectDialog');
+    const boxes = Array.from(node('subjectOptions').querySelectorAll('input'));
+    const checked = () => boxes.filter((box) => box.checked).map((box) => box.value);
+    function update() {
+      const count = checked().length;
+      node('subjectClear').disabled = !count;
+      node('subjectApply').textContent = count ? count + '개 분야 적용' : '전체 분야 적용';
+    }
+    node('subject').addEventListener('click', () => {
+      for (const box of boxes) box.checked = state.subject.includes(box.value);
+      update();
+      dialog.showModal();
+      node('subjectOptions').scrollTop = 0;
+    });
+    node('subjectOptions').addEventListener('change', update);
+    node('subjectClear').addEventListener('click', () => {
+      for (const box of boxes) box.checked = false;
+      update();
+    });
+    node('subjectApply').addEventListener('click', () => {
+      dialog.close();
+      apply({ subject: checked() });
+    });
+    node('subjectClose').addEventListener('click', () => dialog.close());
+    onBackdrop(dialog, () => dialog.close());
   }
   function bind() {
     bindSettings();
+    bindSubjects();
     node('tune').addEventListener('click', () => {
       const open = node('toolbar').classList.toggle('expanded');
       node('tune').setAttribute('aria-expanded', String(open));
@@ -985,7 +1021,7 @@
       clearTimeout(searchTimer);
       searchTimer = setTimeout(() => apply(), 160);
     });
-    for (const key of ['sort', 'year', 'subject', 'tag'])
+    for (const key of ['sort', 'year'])
       node(key).addEventListener('change', () => apply({ [key]: node(key).value }));
     for (const key of ['books', 'sessions']) node(key).addEventListener('click', () => apply({ view: key }));
     node('clear').addEventListener('click', reset);
@@ -1009,12 +1045,10 @@
         showPanel(d.book ? 'book' : 'session', Number(d.book || d.session));
       } else if (d.filter)
         apply({
-          [d.filter]: d.value,
           year: '',
-          q: '',
+          q: d.filter === 'tag' ? d.value : '',
           view: 'books',
-          subject: d.filter === 'subject' ? d.value : '',
-          tag: d.filter === 'tag' ? d.value : '',
+          subject: d.filter === 'subject' ? [d.value] : [],
           sort: 'first',
         });
       else if (d.reset != null) reset();
@@ -1027,6 +1061,7 @@
         e.ctrlKey ||
         e.metaKey ||
         e.isComposing ||
+        node('subjectDialog').open ||
         document.querySelector('.thursdayPrintDialog[open]')
       )
         return;

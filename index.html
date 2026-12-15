@@ -20,7 +20,7 @@
     <meta property="og:title" content="목요특강 추천도서 · 박문호의 자연과학 세상" />
     <meta property="og:description" content="추천도서의 표지, 책 소개와 목차를 한눈에 보고 인쇄용 포스터를 내려받으세요." />
     <meta property="og:url" content="https://lifedesigner88.github.io/mhpark_thursday/" />
-    <meta property="og:image" content="https://lifedesigner88.github.io/mhpark_thursday/share.jpg?v=6ce09e3db2af" />
+    <meta property="og:image" content="https://lifedesigner88.github.io/mhpark_thursday/share.jpg?v=12c5755113b9" />
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -28,14 +28,14 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="목요특강 추천도서 · 박문호의 자연과학 세상" />
     <meta name="twitter:description" content="표지와 목차로 책을 찾고 회차별 추천도서를 살펴보세요." />
-    <meta name="twitter:image" content="https://lifedesigner88.github.io/mhpark_thursday/share.jpg?v=6ce09e3db2af" />
+    <meta name="twitter:image" content="https://lifedesigner88.github.io/mhpark_thursday/share.jpg?v=12c5755113b9" />
     <meta name="twitter:image:alt" content="목요특강에서 선정한 책의 표지를 모은 A0 포스터" />
     <link rel="icon" href="data:," />
     <title>목요특강 추천도서 · 박문호의 자연과학 세상</title>
-    <link rel="stylesheet" href="./shelf.css?v=8c59a4a52aa3" />
+    <link rel="stylesheet" href="./shelf.css?v=7178f7f70624" />
     <link rel="stylesheet" href="./print.css" />
     <script defer src="./print.js"></script>
-    <script defer src="./shelf.js?v=87dacdc5aba1"></script>
+    <script defer src="./shelf.js?v=f5222d00e9bb"></script>
   </head>
   <body id="top">
     <a class="skip" href="#results">검색 결과로 건너뛰기</a>
@@ -97,18 +97,13 @@
                 <option value="">전체 연도</option>
               </select>
             </label>
-            <label class="filterField">
-              <span>분야</span>
-              <select id="subject" name="subject" aria-label="분야">
-                <option value="">전체 분야</option>
-              </select>
-            </label>
-            <label class="filterField">
-              <span>키워드</span>
-              <select id="tag" name="tag" aria-label="키워드">
-                <option value="">전체 키워드</option>
-              </select>
-            </label>
+            <div class="filterField subjectField">
+              <span>분야 · 여러 개 선택 가능</span>
+              <button id="subject" type="button" aria-haspopup="dialog" aria-controls="subjectDialog">
+                <span id="subjectSummary">전체 분야</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              </button>
+            </div>
             <button id="clear" type="button" title="검색 조건 초기화">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 1 6M4 4v7h7" /></svg>초기화
             </button>
@@ -213,6 +208,19 @@
       <div id="settingsBody"></div>
       <div id="settingsFooter">
         <button type="button" id="showResults" aria-live="polite">결과 보기</button>
+      </div>
+    </dialog>
+    <dialog id="subjectDialog" aria-labelledby="subjectHeading">
+      <div class="settingsTitle">
+        <h2 id="subjectHeading" tabindex="-1" autofocus>분야 선택</h2>
+        <button id="subjectClose" type="button" aria-label="분야 선택 닫기">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19" /></svg>
+        </button>
+      </div>
+      <div id="subjectOptions" role="group" aria-labelledby="subjectHeading"></div>
+      <div class="subjectActions">
+        <button id="subjectClear" type="button">선택 해제</button>
+        <button id="subjectApply" type="button">전체 분야 적용</button>
       </div>
     </dialog>
     <dialog id="drawer" aria-labelledby="heading">
